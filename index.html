@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MikroTik WireGuard Remote Access Config Generator (RouterOS 7)</title>
+<meta name="description" content="Free generator for MikroTik RouterOS 7 WireGuard remote-access configs - interface, peer, addresses and the firewall forward rules that actually make LAN access work. No install, runs in your browser.">
+<link rel="canonical" href="https://proxylinkadmin.github.io/mikrotik-wireguard-remote-access/">
+<style>
+  :root{--bg:#030712;--panel:#0e1626;--blue:#3b82f6;--green:#34d399;--text:#e5e7eb;--muted:#94a3b8;--border:#1e293b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:28px;letter-spacing:-.02em;margin:0 0 6px}
+  .sub{color:var(--muted);margin:0 0 26px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:680px){.grid{grid-template-columns:1fr}}
+  label{display:block;font-size:13px;color:var(--muted);margin:0 0 5px}
+  input{width:100%;padding:10px 12px;background:var(--panel);border:1px solid var(--border);border-radius:9px;color:var(--text);font:14px monospace}
+  input:focus{outline:none;border-color:var(--blue)}
+  .full{grid-column:1/-1}
+  button{cursor:pointer;border:0;border-radius:10px;font-weight:700}
+  .gen{margin-top:18px;width:100%;padding:14px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-size:16px}
+  pre{position:relative;background:#0a0f1c;border:1px solid var(--border);border-radius:12px;padding:18px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word}
+  .copy{position:absolute;top:10px;right:10px;padding:6px 12px;background:#1e293b;color:#cbd5e1;font-size:12px}
+  .note{font-size:13px;color:var(--muted);background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:10px;padding:12px 14px;margin:14px 0}
+  .cta{margin-top:34px;text-align:center;background:linear-gradient(180deg,#0e1626,#0a0f1c);border:1px solid var(--border);border-radius:16px;padding:26px}
+  .cta a{color:#fff;background:linear-gradient(135deg,#3b82f6,#2563eb);padding:11px 22px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block;margin-top:10px}
+  a{color:var(--blue)}
+  footer{margin-top:40px;color:#475569;font-size:12px;text-align:center}
+  code{background:#0a0f1c;padding:2px 6px;border-radius:5px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MikroTik WireGuard Remote-Access Config Generator</h1>
+  <p class="sub">RouterOS 7 · generates the interface, peer, addresses <b>and the firewall forward rules</b> most guides leave out - the reason LAN access silently fails. Runs entirely in your browser; nothing is sent anywhere.</p>
+
+  <div class="note">
+    <b>Get your keys first</b> (on any Linux/Mac, or use the MikroTik itself):<br>
+    <code>wg genkey | tee privatekey | wg pubkey &gt; publickey</code><br>
+    Paste the <b>router's private key</b> below, and the <b>server's public key + endpoint</b> from your WireGuard server.
+  </div>
+
+  <div class="grid">
+    <div class="full"><label>WireGuard interface name</label><input id="iface" value="wg-remote"></div>
+    <div><label>Router (peer) private key</label><input id="privkey" placeholder="cD1...="></div>
+    <div><label>Router VPN address (CIDR)</label><input id="vpnip" value="10.100.0.2/32"></div>
+    <div><label>Server public key</label><input id="srvpub" placeholder="aB2...="></div>
+    <div><label>Server endpoint (host:port)</label><input id="endpoint" placeholder="vpn.example.com:51820"></div>
+    <div><label>Local LAN interface (on the router)</label><input id="lan" value="bridge"></div>
+    <div><label>LAN subnet(s) to expose, comma-separated</label><input id="subnets" value="192.168.88.0/24"></div>
+    <div><label>VPN server subnet (AllowedIPs back to you)</label><input id="vpnnet" value="10.100.0.0/16"></div>
+  </div>
+
+  <button class="gen" onclick="gen()">Generate RouterOS 7 config →</button>
+
+  <pre id="out" style="margin-top:18px;display:none"><button class="copy" onclick="copyOut()">copy</button><code id="outcode"></code></pre>
+
+  <div class="cta">
+    <div style="font-size:18px;font-weight:700">Don't want to do this by hand for every client site?</div>
+    <p class="sub" style="margin:8px 0 0">ProxyLink connects the tunnel <b>and auto-configures the MikroTik for you</b> over SSH - then gives you browser RDP, VNC &amp; SSH to every device, no agents. Try a live SSH demo, no signup.</p>
+    <a href="https://proxylink.dev/demo">Try the live demo →</a>
+    &nbsp;
+    <a href="https://proxylink.dev" style="background:#1e293b">proxylink.dev</a>
+  </div>
+
+  <footer>
+    Open source (MIT) · built by the team at <a href="https://proxylink.dev">ProxyLink</a> · runs 100% client-side, no data leaves your browser.
+  </footer>
+</div>
+
+<script>
+function v(id){return document.getElementById(id).value.trim();}
+function gen(){
+  var iface=v('iface')||'wg-remote', priv=v('privkey'), vpnip=v('vpnip'), pub=v('srvpub'),
+      ep=v('endpoint'), lan=v('lan')||'bridge',
+      subs=v('subnets').split(',').map(function(s){return s.trim();}).filter(Boolean),
+      vpnnet=v('vpnnet')||'10.100.0.0/16';
+  if(!priv||!pub||!ep){alert('Router private key, server public key and server endpoint are required.');return;}
+  var allowed=[vpnnet].concat(subs).join(',');
+  var host=ep.split(':')[0], port=(ep.split(':')[1]||'51820');
+  var L=[];
+  L.push('# --- MikroTik RouterOS 7 - WireGuard remote access (generated) ---');
+  L.push('# Paste into the router terminal. Review before running.');
+  L.push('');
+  L.push('/interface/wireguard');
+  L.push('add name='+iface+' private-key="'+priv+'" listen-port=13231');
+  L.push('');
+  L.push('/interface/wireguard/peers');
+  L.push('add interface='+iface+' public-key="'+pub+'" \\');
+  L.push('    endpoint-address='+host+' endpoint-port='+port+' \\');
+  L.push('    allowed-address='+allowed+' persistent-keepalive=25s');
+  L.push('');
+  L.push('/ip/address');
+  L.push('add address='+vpnip+' interface='+iface);
+  L.push('');
+  L.push('# Route the VPN server subnet back through the tunnel');
+  L.push('/ip/route');
+  L.push('add dst-address='+vpnnet+' gateway='+iface);
+  L.push('');
+  L.push('# Firewall - the part most guides miss. Without these, the tunnel');
+  L.push('# comes up but you still cannot reach LAN devices.');
+  L.push('/ip/firewall/filter');
+  L.push('add chain=forward action=accept in-interface='+iface+' out-interface='+lan+' comment="WG remote -> LAN"');
+  L.push('add chain=forward action=accept connection-state=established,related in-interface='+lan+' out-interface='+iface+' comment="WG return traffic"');
+  L.push('');
+  L.push('# Multi-WAN / load balancing? Exempt VPN traffic from your mangle marks');
+  L.push('# (add ONE pair per LAN subnet), placed BEFORE your load-balance rules:');
+  subs.forEach(function(s){
+    L.push('/ip/firewall/mangle add chain=prerouting action=accept src-address='+s+' dst-address='+vpnnet+' place-before=0 comment="WG exempt"');
+    L.push('/ip/firewall/mangle add chain=prerouting action=accept src-address='+vpnnet+' dst-address='+s+' place-before=0 comment="WG exempt"');
+  });
+  L.push('');
+  L.push('# Done. Check: /interface/wireguard/peers print  (last-handshake should populate)');
+  document.getElementById('outcode').textContent=L.join('\n');
+  document.getElementById('out').style.display='block';
+}
+function copyOut(){navigator.clipboard.writeText(document.getElementById('outcode').textContent);}
+</script>
+</body>
+</html>
