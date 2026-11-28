@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MikroTik WireGuard Remote Access Config Generator (RouterOS 7)</title>
-<meta name="description" content="Free generator for MikroTik RouterOS 7 WireGuard remote-access configs - interface, peer, addresses and the firewall forward rules that actually make LAN access work. No install, runs in your browser.">
+<meta name="description" content="Free generator for MikroTik RouterOS 7 WireGuard remote-access configs: interface, peer, addresses and the firewall forward rules that actually make LAN access work. No install, runs in your browser.">
 <link rel="canonical" href="https://proxylinkadmin.github.io/mikrotik-wireguard-remote-access/">
 <style>
   :root{--bg:#030712;--panel:#0e1626;--blue:#3b82f6;--green:#34d399;--text:#e5e7eb;--muted:#94a3b8;--border:#1e293b}
@@ -34,7 +34,7 @@
 <body>
 <div class="wrap">
   <h1>MikroTik WireGuard Remote-Access Config Generator</h1>
-  <p class="sub">RouterOS 7 · generates the interface, peer, addresses <b>and the firewall forward rules</b> most guides leave out - the reason LAN access silently fails. Runs entirely in your browser; nothing is sent anywhere.</p>
+  <p class="sub">RouterOS 7 · generates the interface, peer, addresses <b>and the firewall forward rules</b> most guides leave out, the reason LAN access silently fails. Runs entirely in your browser; nothing is sent anywhere.</p>
 
   <div class="note">
     <b>Get your keys first</b> (on any Linux/Mac, or use the MikroTik itself):<br>
@@ -59,7 +59,7 @@
 
   <div class="cta">
     <div style="font-size:18px;font-weight:700">Don't want to do this by hand for every client site?</div>
-    <p class="sub" style="margin:8px 0 0">ProxyLink connects the tunnel <b>and auto-configures the MikroTik for you</b> over SSH - then gives you browser RDP, VNC &amp; SSH to every device, no agents. Try a live SSH demo, no signup.</p>
+    <p class="sub" style="margin:8px 0 0">ProxyLink connects the tunnel <b>and auto-configures the MikroTik for you</b> over SSH, then gives you browser RDP, VNC &amp; SSH to every device, no agents. Try a live SSH demo, no signup.</p>
     <a href="https://proxylink.dev/demo">Try the live demo →</a>
     &nbsp;
     <a href="https://proxylink.dev" style="background:#1e293b">proxylink.dev</a>
@@ -81,7 +81,7 @@ function gen(){
   var allowed=[vpnnet].concat(subs).join(',');
   var host=ep.split(':')[0], port=(ep.split(':')[1]||'51820');
   var L=[];
-  L.push('# --- MikroTik RouterOS 7 - WireGuard remote access (generated) ---');
+  L.push('# --- MikroTik RouterOS 7, WireGuard remote access (generated) ---');
   L.push('# Paste into the router terminal. Review before running.');
   L.push('');
   L.push('/interface/wireguard');
@@ -99,7 +99,7 @@ function gen(){
   L.push('/ip/route');
   L.push('add dst-address='+vpnnet+' gateway='+iface);
   L.push('');
-  L.push('# Firewall - the part most guides miss. Without these, the tunnel');
+  L.push('# Firewall: the part most guides miss. Without these, the tunnel');
   L.push('# comes up but you still cannot reach LAN devices.');
   L.push('/ip/firewall/filter');
   L.push('add chain=forward action=accept in-interface='+iface+' out-interface='+lan+' comment="WG remote -> LAN"');
